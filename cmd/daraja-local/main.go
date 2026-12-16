@@ -103,8 +103,12 @@ func run(o options) error {
 
 	open := (o.browser || menu) && !again
 
+	// A copy updated from before the token restarts once without one; its open tab can't get back in.
+	dataDir, dirErr := config.ResolveDataDir(o.dataDir)
+	newToken := dirErr == nil && access.ReadToken(dataDir) == ""
+
 	// Already running: show that one rather than start a second on the same data.
-	if dataDir, err := config.ResolveDataDir(o.dataDir); err == nil && !again && !o.expose {
+	if dirErr == nil && !again && !o.expose {
 		if addr := preferredAddr(o.port); runningAt(context.Background(), addr, dataDir) {
 			fmt.Println("Daraja Local is already running at http://" + addr)
 			if open {
@@ -165,6 +169,9 @@ func run(o options) error {
 	}
 
 	serveErr := make(chan error, 1)
+	if again && newToken && cfg.Token != "" && !cfg.Expose {
+		open = o.browser || menu
+	}
 	link := tokenLink(cfg.URL("/"), cfg.Token)
 	if open {
 		go openBrowser(net.JoinHostPort(dialHost(cfg.Host), strconv.Itoa(cfg.Port)), browserLink(cfg, link))
