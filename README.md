@@ -22,7 +22,7 @@ This installs to `/usr/local/bin` and, on a Linux desktop, adds Daraja Local to 
 
 ## Quickstart
 
-**1. Start it** with `daraja-local`, or from your apps menu. Open the URL it prints, `http://127.0.0.1:7060` by default.
+**1. Start it** with `daraja-local`, or from your apps menu. The dashboard opens in your browser, at `http://127.0.0.1:7060` by default.
 
 **2. Create a project.** Each project gets its own consumer key, consumer secret, shortcode, passkey and B2C initiator.
 
@@ -88,6 +88,43 @@ Not implemented: B2C Account Top Up, Business to Pochi, Tax Remittance, Dynamic 
 
 Requests are checked as Daraja checks them. The password, phone and amount rules, error codes, HTTP statuses and ID formats follow what the live sandbox returns, so a malformed request fails the same way. B2C, B2B, balance, status and reversal requests need a real `SecurityCredential`, built from your project's initiator and certificate. Callbacks are real HTTP requests to your URLs, retried when your server is down.
 
+## Usage
+
+```
+Usage: daraja-local [flags]      start the emulator
+       daraja-local quit        stop the one that is running
+       daraja-local update      replace this binary with the latest release
+       daraja-local uninstall   remove Daraja Local, and your projects if you say so
+
+Flags:
+  -browser
+    	open the dashboard in your browser when it starts (default true)
+  -data-dir string
+    	where projects and the request log are kept; overrides DARAJA_LOCAL_DATA_DIR (default ~/.daraja-local)
+  -port string
+    	port to listen on; overrides DARAJA_LOCAL_PORT (default: first free from 7060)
+  -version
+    	print the version and exit
+```
+
+```bash
+# start, and open the dashboard
+daraja-local
+
+# a fixed port, without opening the browser (for scripts, CI or Docker)
+daraja-local -port 9000 -browser=false
+
+# a separate set of projects, e.g. one per client or per test run
+daraja-local -data-dir ./daraja-data -port 7070
+
+# stop the copy started from the apps menu, or in another terminal
+daraja-local quit
+```
+
+Running `daraja-local` again while it's already running opens the running copy instead of starting a second one on the same data. To run two side by side, give each its own `-port` and `-data-dir`. Without `-port`, the first free port from 7060 is used; with it, Daraja Local refuses to start if that port is taken.
+
+Every flag except `-browser` also has an environment variable: `DARAJA_LOCAL_PORT` and `DARAJA_LOCAL_DATA_DIR`. A flag wins over its variable.
+
 ## Documentation
 
 | Guide                                                   | What's in it                                                        |
@@ -121,13 +158,11 @@ Versions before 0.3.0 can't update themselves. Update those with the install scr
 curl -fsSL https://raw.githubusercontent.com/knnedy/daraja-local/main/install.sh | sh -s -- update
 ```
 
-To uninstall:
+To uninstall, run `daraja-local uninstall`. It stops a running copy, asks whether to delete your projects and request log too, and removes the apps menu entry and the binary. If the binary is in a system folder, it tells you the `sudo rm` to finish with. On versions before 0.4.0, use the install script:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/knnedy/daraja-local/main/install.sh | sh -s -- uninstall
 ```
-
-This removes the binary and the apps menu entry. Your projects and logs stay in `~/.daraja-local`; delete that folder to wipe them.
 
 ## Other ways to install
 
@@ -149,13 +184,6 @@ tar -xzf daraja-local_${VERSION}_linux_amd64.tar.gz && sudo mv daraja-local /usr
 ```
 
 Builds exist for `linux_amd64`, `linux_arm64`, `darwin_amd64`, `darwin_arm64` and `windows_amd64`. On macOS, use `shasum -a 256 -c -` instead of `sha256sum -c -`.
-
-**Settings:**
-
-| Variable                | Default           | Effect                                                         |
-| ----------------------- | ----------------- | -------------------------------------------------------------- |
-| `DARAJA_LOCAL_PORT`     | `7060`            | Use this port; without it, the first free port from 7060 is used |
-| `DARAJA_LOCAL_DATA_DIR` | `~/.daraja-local` | Where projects, settings and the request log are stored        |
 
 ## Building from source
 
