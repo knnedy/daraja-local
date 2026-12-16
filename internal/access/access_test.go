@@ -46,6 +46,9 @@ func TestGuard(t *testing.T) {
 		{"cross-site writes are refused", local, "POST", "http://127.0.0.1:7060/api/projects", map[string]string{"Cookie": Cookie + "=" + tok, "Origin": "https://evil.example"}, 403},
 		{"same-origin writes pass", local, "POST", "http://127.0.0.1:7060/api/projects", map[string]string{"Cookie": Cookie + "=" + tok, "Origin": "http://127.0.0.1:7060"}, 204},
 		{"exposed: any host, token still needed", Options{Token: tok, Expose: true}, "GET", "http://192.168.1.5:7060/api/projects", nil, 401},
+		{"exposed plain HTTP: Daraja's API answers", Options{Token: tok, Expose: true, TLS: true}, "POST", "http://192.168.1.5:7060/mpesa/stkpush/v1/processrequest", nil, 204},
+		{"exposed plain HTTP: a page goes to HTTPS", Options{Token: tok, Expose: true, TLS: true}, "GET", "http://192.168.1.5:7060/dashboard/?token=" + tok, nil, 308},
+		{"exposed plain HTTP: the dashboard API is refused", Options{Token: tok, Expose: true, TLS: true}, "GET", "http://192.168.1.5:7060/api/projects", map[string]string{"Authorization": "Bearer " + tok}, 403},
 		{"development: no token, the dev server may write", Options{IsDev: true}, "POST", "http://127.0.0.1:7060/api/projects", map[string]string{"Origin": DevOrigin}, 204},
 	} {
 		if got := serve(c.o, c.method, c.target, c.headers).Code; got != c.want {

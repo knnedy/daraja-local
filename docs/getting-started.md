@@ -87,13 +87,21 @@ To let them, listen on another interface and confirm it with `-expose`:
 daraja-local -host 0.0.0.0 -expose
 ```
 
-Exposed, Daraja Local changes three things, because anyone on the network can now reach it:
+Exposed, anyone on the network can reach it, so Daraja Local changes how it answers:
 
-- **It serves HTTPS.** It makes a certificate for `localhost`, this machine's name and its IP addresses, and keeps it in the data folder. The banner prints its fingerprint, so you can check it the first time a browser warns about it.
+- **Apps can use plain HTTP or HTTPS.** Daraja's API (`/oauth/...` and `/mpesa/...`) answers both on the same port, and is protected by each project's consumer key and secret as on Safaricom. The banner's `apps use` line is the HTTP address.
+- **The dashboard is HTTPS only.** Daraja Local makes a certificate for `localhost`, this machine's name and its IP addresses, and keeps it in the data folder. The banner prints its fingerprint, so you can check it when your browser warns about it the first time. A dashboard page opened over HTTP is sent to HTTPS.
 - **The dashboard link changes each run.** The banner prints a link with a new access token, and the token kept for local use doesn't work. A link shared once stops working when you restart.
-- **Your app has to accept the certificate.** HTTP clients reject a self-made certificate by default. For a test setup, either turn certificate checks off for Daraja Local's base URL, or pass a certificate your app already trusts with `-tls-cert` and `-tls-key`, for example one made with [mkcert](https://github.com/FiloSottile/mkcert).
 
-From a Docker container on Docker Desktop, this machine is usually `host.docker.internal`, so set `DARAJA_BASE_URL=https://host.docker.internal:7060`. The made certificate doesn't cover that name, so include it when you make your own (`mkcert host.docker.internal localhost`).
+From a Docker container, point your app at this machine over HTTP:
+
+```bash
+DARAJA_BASE_URL=http://host.docker.internal:7060
+```
+
+`host.docker.internal` works on Docker Desktop. On Linux, add `--add-host=host.docker.internal:host-gateway` to `docker run`, or `extra_hosts: ["host.docker.internal:host-gateway"]` in Compose.
+
+To serve HTTPS with a certificate your browser and apps already trust, pass it with `-tls-cert` and `-tls-key`, for example one made with [mkcert](https://github.com/FiloSottile/mkcert).
 
 ## Where your data lives
 

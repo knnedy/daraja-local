@@ -102,7 +102,7 @@ Flags:
   -data-dir string
     	where projects and the request log are kept; overrides DARAJA_LOCAL_DATA_DIR (default ~/.daraja-local)
   -expose
-    	allow -host to be reachable from other machines: HTTPS, and a new dashboard link each run
+    	allow -host to be reachable from other machines: apps use HTTP or HTTPS, the dashboard HTTPS with a new link each run
   -host string
     	interface to listen on; anything but loopback needs -expose (default 127.0.0.1)
   -port string
@@ -125,7 +125,8 @@ daraja-local -port 9000 -browser=false
 # a separate set of projects, e.g. one per client or per test run
 daraja-local -data-dir ./daraja-data -port 7070
 
-# reachable from Docker, a VM or a phone on your Wi-Fi: HTTPS, and a new dashboard link each run
+# reachable from Docker, a VM or a phone on your Wi-Fi: apps use HTTP or HTTPS,
+# the dashboard HTTPS with a new link each run
 daraja-local -host 0.0.0.0 -expose
 
 # stop the copy started from the apps menu, or in another terminal

@@ -36,6 +36,11 @@ func Guard(o Options) func(http.Handler) http.Handler {
 				http.Error(w, "forbidden host", http.StatusForbidden)
 				return
 			}
+			// Exposed, plain HTTP is for apps calling Daraja's API; the dashboard's token stays on HTTPS.
+			if o.Expose && o.TLS && r.TLS == nil && !darajaAPI(r.URL.Path) {
+				toHTTPS(w, r)
+				return
+			}
 			if o.Token != "" && !o.Expose && r.Method == http.MethodGet && r.URL.Path == RunningPath {
 				_, _ = io.WriteString(w, proof(o.Token, o.Addr, r.URL.Query().Get("nonce")))
 				return
@@ -50,6 +55,15 @@ func Guard(o Options) func(http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 		})
 	}
+}
+
+// toHTTPS sends a page to its HTTPS address; the dashboard API is refused instead, so a token is never sent in the clear.
+func toHTTPS(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodGet && !strings.HasPrefix(r.URL.Path, "/api/") {
+		http.Redirect(w, r, "https://"+r.Host+r.URL.RequestURI(), http.StatusPermanentRedirect)
+		return
+	}
+	http.Error(w, `{"error":"the dashboard API needs HTTPS when exposed"}`, http.StatusForbidden)
 }
 
 // darajaAPI is the emulated Safaricom API, which apps reach with their consumer key and secret.

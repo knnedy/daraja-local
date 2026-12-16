@@ -26,6 +26,7 @@ import (
 	"github.com/knnedy/daraja-local/internal/initiator"
 	"github.com/knnedy/daraja-local/internal/ledger"
 	"github.com/knnedy/daraja-local/internal/lifecycle"
+	"github.com/knnedy/daraja-local/internal/network"
 	"github.com/knnedy/daraja-local/internal/project"
 	"github.com/knnedy/daraja-local/internal/repository"
 	"github.com/knnedy/daraja-local/internal/requestlog"
@@ -178,11 +179,7 @@ func run(o options) error {
 	}
 	go func() {
 		printBanner(cfg, link)
-		serve := srv.ListenAndServe
-		if cfg.TLS != nil {
-			serve = func() error { return srv.ListenAndServeTLS("", "") } // the certificate is in TLSConfig
-		}
-		if err := serve(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		if err := serve(srv, cfg); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			serveErr <- err
 			return
 		}
@@ -212,6 +209,19 @@ func run(o options) error {
 		}
 	}
 	return nil
+}
+
+// serve listens on cfg's address; with TLS the same port also answers plain HTTP, for apps.
+func serve(srv *http.Server, cfg *config.Config) error {
+	ln, err := net.Listen("tcp", srv.Addr)
+	if err != nil {
+		return err
+	}
+	if cfg.TLS != nil {
+		cfg.TLS.NextProtos = []string{"http/1.1"} // each connection is wrapped by hand, so HTTP/2 isn't set up
+		ln = network.Mixed(ln, cfg.TLS)
+	}
+	return srv.Serve(ln)
 }
 
 // dialHost is the address this machine reaches a listener on: a wildcard host means loopback.

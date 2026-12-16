@@ -25,7 +25,7 @@ func defineFlags(fs *flag.FlagSet, o *options) {
 	fs.StringVar(&o.port, "port", "", "port to listen on; overrides DARAJA_LOCAL_PORT (default: first free from 7060)")
 	fs.StringVar(&o.dataDir, "data-dir", "", "where projects and the request log are kept; overrides DARAJA_LOCAL_DATA_DIR (default ~/.daraja-local)")
 	fs.StringVar(&o.host, "host", "", "interface to listen on; anything but loopback needs -expose (default 127.0.0.1)")
-	fs.BoolVar(&o.expose, "expose", false, "allow -host to be reachable from other machines: HTTPS, and a new dashboard link each run")
+	fs.BoolVar(&o.expose, "expose", false, "allow -host to be reachable from other machines: apps use HTTP or HTTPS, the dashboard HTTPS with a new link each run")
 	fs.StringVar(&o.tlsCert, "tls-cert", "", "serve HTTPS with this certificate (PEM) instead of one made for -expose")
 	fs.StringVar(&o.tlsKey, "tls-key", "", "the private key (PEM) for -tls-cert")
 	fs.BoolVar(&o.browser, "browser", true, "open the dashboard in your browser when it starts")

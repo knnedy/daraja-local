@@ -74,9 +74,10 @@ func printBanner(cfg *config.Config, link string) {
 	if cfg.Expose {
 		note := lipgloss.NewStyle().Foreground(textSecondary)
 		fmt.Printf("  %s     %s\n", label.Render("certificate"), note.Render(cfg.Fingerprint))
+		fmt.Printf("  %s       %s\n", label.Render("apps use"), lipgloss.NewStyle().Bold(true).Foreground(textPrimary).Render("http://"+net.JoinHostPort(lanHost(cfg.Host), strconv.Itoa(cfg.Port))))
 		fmt.Println()
-		fmt.Println(note.Render("  Other machines can reach this address. The dashboard needs the link above, which changes"))
-		fmt.Println(note.Render("  each run; apps call the Daraja API with their consumer key and secret, over HTTPS."))
+		fmt.Println(note.Render("  Other machines can reach this address. The dashboard needs the link above, over HTTPS; it"))
+		fmt.Println(note.Render("  changes each run. Apps call Daraja's API over HTTP or HTTPS with their consumer key and secret."))
 	}
 	fmt.Println()
 }
