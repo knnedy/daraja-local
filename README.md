@@ -3,26 +3,29 @@
 [![Release](https://img.shields.io/github/v/release/knnedy/daraja-local)](https://github.com/knnedy/daraja-local/releases)
 [![License: MIT](https://img.shields.io/github/license/knnedy/daraja-local)](LICENSE)
 
-An offline emulator of Safaricom's M-Pesa Daraja API. Build and test STK Push, C2B, B2C, B2B, Account Balance, Transaction Status and Reversal integrations without a public callback URL, a test phone or a sign-up. It ships as one binary, with nothing else to run.
+Daraja Local is Safaricom's M-Pesa Daraja API, running on your machine. Point your app at it instead of the sandbox and test STK Push, C2B, B2C, B2B, Account Balance, Transaction Status and Reversal, offline.
 
-Safaricom's sandbox needs a public callback URL, and it gives you no way to make a payment fail on demand. Daraja Local runs on your machine and speaks the same API, and you decide what happens. You can approve a payment, fail it with a wrong PIN, let it time out, run an account dry, or reject a C2B payment from your own validation endpoint.
+Safaricom's sandbox needs a public callback URL and a sign-up, and it can't make a payment fail when you want it to. Daraja Local needs neither, and you decide every outcome: approve a payment, fail it with a wrong PIN, let it time out, run an account dry, or reject a C2B payment from your own validation endpoint. Callbacks go straight to `localhost`, so you don't need a tunnel.
 
----
+It's a single binary with a dashboard built in. It listens on `127.0.0.1` only and keeps its data in `~/.daraja-local`.
 
-## Quickstart
+## Install
 
-**1. Install and run**
+On Linux or macOS:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/knnedy/daraja-local/main/install.sh | sh
-daraja-local
 ```
 
-Open the URL printed at startup (`http://127.0.0.1:7060` by default).
+This installs to `/usr/local/bin` and, on a Linux desktop, adds Daraja Local to your apps menu. On Windows, download the `.zip` from [Releases](https://github.com/knnedy/daraja-local/releases) and run `daraja-local.exe` from a terminal. [Other ways to install](#other-ways-to-install) are below.
 
-**2. Create a project.** Daraja Local generates a consumer key, consumer secret, shortcode, passkey and B2C initiator for it.
+## Quickstart
 
-**3. Copy the environment values into your app.** Settings has a ready-made `.env` to download:
+**1. Start it** with `daraja-local`, or from your apps menu. Open the URL it prints, `http://127.0.0.1:7060` by default.
+
+**2. Create a project.** Each project gets its own consumer key, consumer secret, shortcode, passkey and B2C initiator.
+
+**3. Point your app at it.** Settings has a `.env` file to download with every value your app needs:
 
 ```
 DARAJA_BASE_URL=http://127.0.0.1:7060
@@ -32,9 +35,9 @@ DARAJA_SHORTCODE=...
 DARAJA_PASSKEY=...
 ```
 
-Point your M-Pesa client at `DARAJA_BASE_URL` instead of `https://sandbox.safaricom.co.ke`. If your code hardcodes Safaricom's URL, make the base URL configurable first.
+Use `DARAJA_BASE_URL` wherever your code calls `https://sandbox.safaricom.co.ke`. If that URL is hardcoded, make it configurable first. Moving to the real API later means changing these values, not your code.
 
-**4. Send an STK Push** (with the variables above exported):
+**4. Send an STK Push** from your app, or with these variables exported:
 
 ```bash
 TOKEN=$(curl -s -u "$DARAJA_CONSUMER_KEY:$DARAJA_CONSUMER_SECRET" \
@@ -62,58 +65,27 @@ curl -X POST "$DARAJA_BASE_URL/mpesa/stkpush/v1/processrequest" \
   }"
 ```
 
-As in the real API, every request field is a JSON string. `CallBackURL` can be any URL your machine can reach, including `localhost`, so you don't need a tunnel.
+**5. Choose what happens.** The M-Pesa prompt appears on the phone on the STK Push page. Approve it, enter a wrong PIN, report insufficient funds, cancel, or leave it to time out. Daraja Local then posts the callback to your `CallBackURL`, and the Request log shows every step.
 
-**5. Resolve it.** The prompt appears on the phone on the STK Push page. Choose Approve, Wrong PIN, Insufficient balance or Cancel, or do nothing and it times out. Daraja Local then POSTs the callback to your `CallBackURL`, and every step is recorded in the Request log.
+Every API page shows its request as runnable code in cURL, Node, Python, PHP and Go.
 
-Every API page also shows the request as runnable code in cURL, Node, Python, PHP and Go.
+## What you can test
 
----
-
-## Features
-
-- **Single binary, fully local.** Nothing to sign up for. It listens on `127.0.0.1` only, and your data stays in `~/.daraja-local`.
-- **Projects.** Each project has its own consumer key, secret, shortcode, passkey and initiator, plus its own settings and history. Rotate keys from Credentials, and change the callback base URL from Settings.
-- **STK Push on a phone.** Requests wait on a simulated handset showing the M-Pesa prompt, and you pick the outcome. Each outcome sends the real Daraja `ResultCode`. STK Push Query answers for pending, resolved and unknown requests, and any callback can be resent byte for byte.
-- **C2B, end to end.** Register your URLs, send a payment from a customer's phone, validate it against your own `ValidationURL` with Daraja's `ResponseType` fallback, and deliver the confirmation. Each call to your server is inspectable and can be resent.
-- **B2C payouts.** Pay out to a phone with a real `SecurityCredential` built from your project's initiator and certificate. Results come from a simulated balance, and you can force any failure for the next payout.
-- **B2B and Account Balance.** Business Pay Bill and Buy Goods payments, and balance queries against accounts you can set.
-- **Transaction Status and Reversal.** Every completed payment is recorded on a ledger, so you can look up any receipt or reverse a customer payment, from your app or from the Transactions page.
-- **Real callbacks.** Delivered to your URLs over HTTP and retried on failure.
-- **Daraja-shaped errors and IDs.** The password check, the phone and amount rules, error codes, HTTP statuses and ID formats follow what the sandbox returns, so a malformed request fails the way it would against Safaricom.
-- **Request log.** A live two-pane inspector of every request, response and callback, grouped by transaction, with filtering, search and copyable payloads.
-- **Live dashboard.** An Overview with a getting-started checklist, money totals and a live feed. Every page updates as requests arrive, in light or dark mode.
-
----
-
-## What's new in 0.3.0
-
-- **Updates from the dashboard.** The sidebar shows your version and, once a day, checks for a newer release. One click downloads it, checks its checksum, and restarts into it with your projects intact. `daraja-local update` does the same from a terminal.
-- **An apps menu entry on Linux.** The installer adds Daraja Local to your desktop's apps menu. Opening it starts the emulator in the background and opens the dashboard; if it's already running, it just opens the dashboard. Quit it from the sidebar.
-- **A quiet terminal.** Startup no longer prints database migration logs.
-
-0.2.0 brought the redesigned dashboard, B2C, B2B, Account Balance, Transaction Status, Reversal and STK Push Query. The full list is in the [release notes](https://github.com/knnedy/daraja-local/releases).
-
----
-
-## What's emulated
-
-| API                | Route                                                                    |
-| ------------------ | ------------------------------------------------------------------------ |
-| OAuth token        | `GET /oauth/v1/generate`                                                 |
-| STK Push           | `POST /mpesa/stkpush/v1/processrequest`                                  |
-| STK Push Query     | `POST /mpesa/stkpushquery/v1/query`                                      |
-| C2B register URLs  | `POST /mpesa/c2b/v1/registerurl`, `POST /mpesa/c2b/v2/registerurl`       |
-| C2B simulate       | `POST /mpesa/c2b/v1/simulate`, `POST /mpesa/c2b/v2/simulate`             |
-| B2C payment        | `POST /mpesa/b2c/v1/paymentrequest`, `POST /mpesa/b2c/v3/paymentrequest` |
-| B2B payment        | `POST /mpesa/b2b/v1/paymentrequest`                                      |
-| Account Balance    | `POST /mpesa/accountbalance/v1/query`                                    |
-| Transaction Status | `POST /mpesa/transactionstatus/v1/query`                                 |
-| Reversal           | `POST /mpesa/reversal/v1/request`                                        |
+| API                | Routes                                                                   | What you control                                                         |
+| ------------------ | ------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| OAuth              | `GET /oauth/v1/generate`                                                 | Rotate a project's keys from Credentials                                 |
+| STK Push           | `POST /mpesa/stkpush/v1/processrequest`                                  | Each outcome, on a simulated phone; resend any callback                  |
+| STK Push Query     | `POST /mpesa/stkpushquery/v1/query`                                      | Answers for pending, finished and unknown requests                       |
+| C2B                | `POST /mpesa/c2b/v1/registerurl`, `/v2/registerurl`, `/v1/simulate`, `/v2/simulate` | Pay from a customer's phone; your `ValidationURL` accepts or rejects it |
+| B2C                | `POST /mpesa/b2c/v1/paymentrequest`, `/v3/paymentrequest`                | The account balance, and a forced failure for the next payout            |
+| B2B                | `POST /mpesa/b2b/v1/paymentrequest`                                      | Pay Bill and Buy Goods payments from accounts you fund                   |
+| Account Balance    | `POST /mpesa/accountbalance/v1/query`                                    | The balance of each account                                              |
+| Transaction Status | `POST /mpesa/transactionstatus/v1/query`                                 | Look up any receipt Daraja Local issued                                  |
+| Reversal           | `POST /mpesa/reversal/v1/request`                                        | Reverse a customer payment                                               |
 
 Not implemented: B2C Account Top Up, Business to Pochi, Tax Remittance, Dynamic QR, Bill Manager and Ratiba.
 
----
+Requests are checked as Daraja checks them. The password, phone and amount rules, error codes, HTTP statuses and ID formats follow what the live sandbox returns, so a malformed request fails the same way. B2C, B2B, balance, status and reversal requests need a real `SecurityCredential`, built from your project's initiator and certificate. Callbacks are real HTTP requests to your URLs, retried when your server is down.
 
 ## Documentation
 
@@ -127,41 +99,28 @@ Not implemented: B2C Account Top Up, Business to Pochi, Tax Remittance, Dynamic 
 | [B2B and Account Balance](docs/b2b.md)                  | Paying other businesses, your simulated accounts, balance results   |
 | [Transaction Status and Reversal](docs/transactions.md) | Looking receipts up, reversing payments, result codes               |
 | [Request log](docs/request-log.md)                      | Searching, filtering and reading the log                            |
-| [Fidelity](docs/fidelity.md)                            | What mirrors Daraja, with sources and confidence, and what doesn't  |
+| [Fidelity](docs/fidelity.md)                            | What matches Daraja, with sources and confidence, and what doesn't  |
 | [Troubleshooting](docs/troubleshooting.md)              | The errors you'll actually hit and what they mean                   |
 
----
+## Before you go live
 
-## Installation
+Daraja Local is for building and testing. Run your integration against Safaricom's own sandbox before going live.
 
-### Script (Linux and macOS)
+Its behaviour follows Daraja's documentation and what the live sandbox returns. Where the two disagree, or a detail couldn't be checked, [Fidelity](docs/fidelity.md) says so and gives a confidence level. A few details are Daraja Local's own choices, such as callback retry timing and refusing `simulate` before `registerurl`.
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/knnedy/daraja-local/main/install.sh | sh
-```
+C2B payloads carry no customer details. Name fields arrive blank, and `MSISDN` hides the number: masked after a v2 registration, SHA-256 hashed after v1.
 
-It installs to `/usr/local/bin` and asks for `sudo` if it needs it. On a Linux desktop it also adds Daraja Local to your apps menu. To install somewhere else, or to pin a version:
+## Updating and uninstalling
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/knnedy/daraja-local/main/install.sh | INSTALL_DIR=~/.local/bin sh
-curl -fsSL https://raw.githubusercontent.com/knnedy/daraja-local/main/install.sh | VERSION=v0.1.0 sh
-```
+When a new release is out, the sidebar shows **Update to x.y.z**. Choose **Update and restart** and the page comes back on the new version, with your projects and logs kept. To do it from a terminal instead, run `daraja-local update`, with `sudo` if it's in `/usr/local/bin`. `daraja-local --version` shows what you have.
 
-### Updating
-
-The sidebar tells you when a new release is out; choose **Update and restart**. From a terminal:
-
-```bash
-daraja-local update        # sudo daraja-local update if it's in /usr/local/bin
-```
-
-Either way, the download is checked against the release's checksums, and your projects and logs are kept. Check what you have with `daraja-local --version`. Releases before 0.3.0 don't have the `update` command; update those with the install script:
+Versions before 0.3.0 can't update themselves. Update those with the install script:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/knnedy/daraja-local/main/install.sh | sh -s -- update
 ```
 
-### Uninstalling
+To uninstall:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/knnedy/daraja-local/main/install.sh | sh -s -- uninstall
@@ -169,45 +128,37 @@ curl -fsSL https://raw.githubusercontent.com/knnedy/daraja-local/main/install.sh
 
 This removes the binary and the apps menu entry. Your projects and logs stay in `~/.daraja-local`; delete that folder to wipe them.
 
-### Manual
+## Other ways to install
 
-Archives are named `daraja-local_<version>_<os>_<arch>`:
+**Another folder, or a specific version:**
 
 ```bash
-VERSION=0.1.0   # replace with the latest release
-curl -L https://github.com/knnedy/daraja-local/releases/download/v${VERSION}/daraja-local_${VERSION}_linux_amd64.tar.gz | tar -xz
-sudo mv daraja-local /usr/local/bin/
+curl -fsSL https://raw.githubusercontent.com/knnedy/daraja-local/main/install.sh | INSTALL_DIR=~/.local/bin sh
+curl -fsSL https://raw.githubusercontent.com/knnedy/daraja-local/main/install.sh | VERSION=v0.3.0 sh
 ```
 
-Swap `linux_amd64` for `linux_arm64`, `darwin_amd64` or `darwin_arm64` as needed. To update, repeat with the new version.
-
-### Windows
-
-Download `daraja-local_<version>_windows_amd64.zip` from the [Releases page](https://github.com/knnedy/daraja-local/releases), extract `daraja-local.exe` and run it from a terminal. To update, replace the `.exe` with the one from a newer release. There is no Windows ARM build yet.
-
-### Verifying downloads
-
-The install script checks this for you. To check a manual download:
+**By hand.** Download the archive for your platform from [Releases](https://github.com/knnedy/daraja-local/releases) and check it against `checksums.txt`:
 
 ```bash
+VERSION=0.3.0
+curl -fsSLO https://github.com/knnedy/daraja-local/releases/download/v${VERSION}/daraja-local_${VERSION}_linux_amd64.tar.gz
 curl -fsSLO https://github.com/knnedy/daraja-local/releases/download/v${VERSION}/checksums.txt
 grep "daraja-local_${VERSION}_linux_amd64.tar.gz" checksums.txt | sha256sum -c -
+tar -xzf daraja-local_${VERSION}_linux_amd64.tar.gz && sudo mv daraja-local /usr/local/bin/
 ```
 
-On macOS, use `shasum -a 256 -c -` instead of `sha256sum -c -`.
+Builds exist for `linux_amd64`, `linux_arm64`, `darwin_amd64`, `darwin_arm64` and `windows_amd64`. On macOS, use `shasum -a 256 -c -` instead of `sha256sum -c -`.
 
-### Configuration
+**Settings:**
 
-| Variable                | Default           | Effect                                                     |
-| ----------------------- | ----------------- | ---------------------------------------------------------- |
-| `DARAJA_LOCAL_PORT`     | `7060`            | Pins the port; without it, the next free port from 7060 is used |
-| `DARAJA_LOCAL_DATA_DIR` | `~/.daraja-local` | Where projects, settings and the request log are stored    |
-
----
+| Variable                | Default           | Effect                                                         |
+| ----------------------- | ----------------- | -------------------------------------------------------------- |
+| `DARAJA_LOCAL_PORT`     | `7060`            | Use this port; without it, the first free port from 7060 is used |
+| `DARAJA_LOCAL_DATA_DIR` | `~/.daraja-local` | Where projects, settings and the request log are stored        |
 
 ## Building from source
 
-**Requirements:** Go 1.27.1+, Node.js 24, pnpm 12.
+You need Go 1.27.1+, Node.js 24 and pnpm 12.
 
 ```bash
 git clone https://github.com/knnedy/daraja-local.git
@@ -216,34 +167,16 @@ make build
 ./bin/daraja-local
 ```
 
-`make build` exports the frontend as static files, embeds them in the Go binary, and compiles to `bin/daraja-local`. For hot reload during development, run `make dev`. See [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow.
+`make build` exports the dashboard as static files and embeds them in the Go binary at `bin/daraja-local`. For hot reload while developing, run `make dev`. [CONTRIBUTING.md](CONTRIBUTING.md) covers the full workflow.
 
----
-
-## Limits worth knowing
-
-- Daraja Local is for developing and testing your integration. Test against Safaricom's own sandbox before going live. Behaviour follows Daraja's documentation and what the live sandbox returns; where the two disagree or nothing could be checked, [Fidelity](docs/fidelity.md) says so and gives a confidence level.
-- Some details are emulator choices, such as callback retry timing and refusing `simulate` before `registerurl`.
-- C2B payloads carry no customer details. Name fields arrive blank, and `MSISDN` hides the number: masked after a v2 registration, SHA-256 hashed after v1.
-
----
-
-## Tech stack
-
-| Layer        | Technology                                                                                          |
-| ------------ | --------------------------------------------------------------------------------------------------- |
-| Backend      | Go, `chi/v5`, SQLite via `modernc.org/sqlite` (pure Go, no cgo), goose, sqlc                        |
-| Frontend     | Next.js (static export), React 19, TypeScript, Tailwind CSS v4, Base UI, TanStack Query, Zustand, Framer Motion, Shiki |
-| Distribution | Single binary via `go:embed`, cross-compiled and released with GoReleaser                           |
-
----
+The backend is Go with chi, and SQLite through `modernc.org/sqlite` (pure Go, no cgo), with goose and sqlc. The dashboard is a static Next.js export with React, TypeScript, Tailwind CSS, Base UI and TanStack Query. Releases are cross-compiled with GoReleaser.
 
 ## Contributing
 
-Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first, and open an issue before starting anything large.
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first, and open an issue before starting anything large.
 
 ## License
 
-MIT © 2026 [knnedy](https://github.com/knnedy). See [LICENSE](LICENSE) for details.
+MIT © 2026 [knnedy](https://github.com/knnedy). See [LICENSE](LICENSE).
 
-Daraja Local is an independent open-source project. It is not affiliated with, endorsed by, or sponsored by Safaricom. M-Pesa and Daraja are trademarks of their respective owners.
+Daraja Local is an independent open-source project. It is not affiliated with, endorsed by or sponsored by Safaricom. M-Pesa and Daraja are trademarks of their respective owners.
