@@ -76,7 +76,7 @@ Requests flow from a handler into the package that owns the behaviour (`stk`, `c
 2. Keep changes focused: one feature or fix per PR.
 3. Match existing conventions:
    - **Go:** handlers return hand-written camelCase DTOs and never marshal repository structs directly. Follow the patterns in `internal/handler/stk*.go` and `internal/stk/lifecycle.go`.
-   - **SQL:** after editing anything in `internal/sql/queries/`, run `sqlc generate` and commit the regenerated files in `internal/repository/`. For schema changes, add a new numbered goose migration rather than editing one that has already shipped.
+   - **SQL:** after editing anything in `internal/sql/queries/`, run `sqlc generate` and commit the regenerated files in `internal/repository/`. For schema changes, add a new numbered goose migration rather than editing one that has already shipped: installed copies update themselves and never rerun an old migration. CI runs `scripts/check-migrations.sh`, which fails if a migration from the latest release changed.
    - **Frontend:** React Query for server state, Zustand for client state, Tailwind v4 canonical classes (`min-h-112`, not `min-h-[28rem]`), and the theme tokens instead of hardcoded colors.
 4. Run `go vet ./...` and `pnpm lint` (in `web/`) before opening a PR.
 5. Write a clear PR description: what changed and why, not just what.

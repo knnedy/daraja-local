@@ -14,6 +14,8 @@ jobs:
     steps:
       - name: checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the release tags, for the migration check
       - name: setup go
         uses: actions/setup-go@v7
         with:
@@ -46,3 +48,5 @@ jobs:
         run: go vet ./...
       - name: go test
         run: go test ./...
+      - name: released migrations are unchanged
+        run: ./scripts/check-migrations.sh
