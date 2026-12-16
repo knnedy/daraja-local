@@ -16,6 +16,8 @@ import (
 	"github.com/knnedy/daraja-local/internal/token"
 )
 
+const devOrigin = "http://localhost:3000"
+
 func New(
 	projectSvc handler.ProjectService,
 	settingsSvc handler.SettingsService,
@@ -38,7 +40,7 @@ func New(
 
 	if isDev {
 		r.Use(cors.Handler(cors.Options{
-			AllowedOrigins:   []string{"http://localhost:3000"},
+			AllowedOrigins:   []string{devOrigin},
 			AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
 			AllowedHeaders:   []string{"Content-Type", "Authorization"},
 			AllowCredentials: false,
@@ -60,6 +62,7 @@ func New(
 	appHandler := handler.NewAppHandler(app, version)
 
 	r.Route("/api", func(r chi.Router) {
+		r.Use(sameOrigin(isDev))
 		r.Route("/app", func(r chi.Router) {
 			r.Get("/", appHandler.Status)
 			r.Post("/update", appHandler.Update)
