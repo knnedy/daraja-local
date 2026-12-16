@@ -2,12 +2,12 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"net"
-	"net/http"
 	"os/exec"
 	"runtime"
 	"time"
+
+	"github.com/knnedy/daraja-local/internal/access"
 )
 
 // openBrowser opens link once the server at addr accepts connections.
@@ -31,21 +31,16 @@ func openBrowser(addr, link string) {
 	_ = cmd.Start()
 }
 
-// runningAt reports whether Daraja Local already answers at addr.
-func runningAt(ctx context.Context, addr string) bool {
-	ctx, cancel := context.WithTimeout(ctx, time.Second)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+addr+"/api/app", nil)
-	if err != nil {
-		return false
+// runningAt reports whether this account's Daraja Local already answers at addr: it must prove
+// it holds the token kept in dataDir.
+func runningAt(ctx context.Context, addr, dataDir string) bool {
+	return access.Running(ctx, addr, access.ReadToken(dataDir))
+}
+
+// tokenLink is base with the access token, which the browser swaps for a cookie on first visit.
+func tokenLink(base, token string) string {
+	if token == "" {
+		return base
 	}
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return false
-	}
-	defer resp.Body.Close()
-	var body struct {
-		Version string `json:"version"`
-	}
-	return resp.StatusCode == http.StatusOK && json.NewDecoder(resp.Body).Decode(&body) == nil && body.Version != ""
+	return base + "?token=" + token
 }

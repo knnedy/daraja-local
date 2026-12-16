@@ -2,7 +2,7 @@
 
 import CodeSnippets from "../../_components/code-snippets";
 import { CodeBlock } from "@/components/code-block";
-import { useApiPort } from "@/hooks/use-api-port";
+import { useApiBase } from "@/hooks/use-api-base";
 import { useProject } from "@/hooks/use-projects";
 import { useActiveProjectStore } from "@/store/active-project";
 import { Endpoint, IntegrateCard, Note } from "../../_components/integrate";
@@ -48,10 +48,9 @@ const queryPending = `{
 }`;
 
 export default function IntegrationPanel() {
-  const port = useApiPort();
+  const base = useApiBase();
   const slug = useActiveProjectStore((s) => s.slug) ?? "";
   const { data: project } = useProject(slug);
-  const base = `http://127.0.0.1:${port}`;
   const callbackUrl = `${project?.callbackBaseUrl.replace(/\/+$/, "") ?? "https://your-app.com"}/stk/callback`;
 
   return (

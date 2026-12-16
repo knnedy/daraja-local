@@ -1,7 +1,7 @@
 "use client";
 
 import { DownloadIcon } from "lucide-react";
-import { useApiPort } from "@/hooks/use-api-port";
+import { useApiBase } from "@/hooks/use-api-base";
 import { useInitiator, useProject } from "@/hooks/use-projects";
 import { Button } from "@/components/ui/button";
 import { CodeBlock } from "@/components/code-block";
@@ -11,11 +11,11 @@ import { Section } from "./section";
 export default function EnvExportCard({ slug }: { slug: string }) {
   const { data: project } = useProject(slug);
   const { data: initiator } = useInitiator(slug);
-  const port = useApiPort();
+  const base = useApiBase();
 
   const env =
     project && initiator
-      ? `DARAJA_BASE_URL=http://127.0.0.1:${port}
+      ? `DARAJA_BASE_URL=${base}
 DARAJA_SHORTCODE=${project.shortCode}
 DARAJA_CONSUMER_KEY=${project.consumerKey}
 DARAJA_CONSUMER_SECRET=${project.consumerSecret}

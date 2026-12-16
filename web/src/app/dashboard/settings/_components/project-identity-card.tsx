@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { CheckIcon, CopyIcon } from "lucide-react";
-import { useApiPort } from "@/hooks/use-api-port";
+import { useApiBase } from "@/hooks/use-api-base";
 import { useCopy } from "@/hooks/use-copy";
 import { useProject, useUpdateProject } from "@/hooks/use-projects";
 import { formatDate } from "@/lib/format";
@@ -27,7 +27,6 @@ function Copy({ value, label }: { value: string; label: string }) {
 /** The project's name and callback base URL, plus the address Daraja Local lives at. */
 export default function ProjectIdentityCard({ slug }: { slug: string }) {
   const { data: project } = useProject(slug);
-  const port = useApiPort();
   const update = useUpdateProject(slug);
   const [name, setName] = useState<string | null>(null);
   const [callback, setCallback] = useState<string | null>(null);
@@ -41,7 +40,7 @@ export default function ProjectIdentityCard({ slug }: { slug: string }) {
   const dirty = nameDirty || callbackDirty;
   const tooShort = trimmed.length < 2;
   const badUrl = !/^https?:\/\/[^\s/]+\S*$/.test(callbackTrimmed);
-  const server = `http://127.0.0.1:${port}`;
+  const server = useApiBase();
 
   function save() {
     if (!dirty || tooShort || badUrl) return;

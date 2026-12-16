@@ -27,8 +27,8 @@ func runUninstall(u uninstaller) int {
 		fmt.Fprintln(u.out, "Run `daraja-local uninstall` without sudo: it deletes your own projects, then says how to remove the binary.")
 		return 1
 	}
-	if addr := preferredAddr(""); runningAt(context.Background(), addr) {
-		_ = askToQuit(context.Background(), addr)
+	if addr := preferredAddr(""); runningAt(context.Background(), addr, u.dataDir) {
+		_ = askToQuit(context.Background(), addr, u.dataDir)
 	}
 	fmt.Fprintf(u.out, "This removes Daraja Local (%s).\nAlso delete your projects and request log in %s? [y/N] ", u.exe, u.dataDir)
 	answer, _ := bufio.NewReader(u.in).ReadString('\n')

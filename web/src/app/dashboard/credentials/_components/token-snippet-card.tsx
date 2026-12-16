@@ -1,6 +1,6 @@
 "use client";
 
-import { useApiPort } from "@/hooks/use-api-port";
+import { useApiBase } from "@/hooks/use-api-base";
 import { useProject } from "@/hooks/use-projects";
 import { CodeBlock } from "@/components/code-block";
 import { C, Endpoint, IntegrateCard, Note, Prose } from "../../_components/integrate";
@@ -23,7 +23,7 @@ const invalid = `HTTP/1.1 404 Not Found
 /** How an app fetches a token, with this project's real keys filled in. */
 export default function TokenSnippetCard({ slug }: { slug: string }) {
   const { data: project } = useProject(slug);
-  const base = `http://127.0.0.1:${useApiPort()}`;
+  const base = useApiBase();
   const key = project?.consumerKey ?? "<consumer key>";
   const secret = project?.consumerSecret ?? "<consumer secret>";
   const basic = typeof window === "undefined" ? "" : btoa(`${key}:${secret}`);

@@ -5,7 +5,7 @@ import { Menu } from "@base-ui/react/menu";
 import { CheckIcon, ChevronsUpDownIcon, InboxIcon, SearchIcon, Trash2Icon } from "lucide-react";
 import { useActiveProjectStore } from "@/store/active-project";
 import { usePaginatedRequestLog } from "@/hooks/use-request-log";
-import { useApiPort } from "@/hooks/use-api-port";
+import { useApiBase } from "@/hooks/use-api-base";
 import { useNow } from "@/hooks/use-now";
 import { groupEntries, type LogGroup } from "@/lib/request-log/group";
 import { formatClock, relativeTime } from "@/lib/format";
@@ -34,7 +34,7 @@ function matches(tone: Tone, filter: StatusFilter) {
 
 export default function LogsPage() {
   const slug = useActiveProjectStore((s) => s.slug);
-  const port = useApiPort();
+  const base = useApiBase();
   const now = useNow(5000);
   const { entries, loading, hasMore, initialized, load, loadMore, refresh, clear } = usePaginatedRequestLog(slug ?? "");
 
@@ -178,7 +178,7 @@ export default function LogsPage() {
             </span>
             <p className="mt-4 text-[14px] font-medium text-foreground">No requests yet</p>
             <p className="mt-1 max-w-md text-[13px] text-pretty text-muted-foreground">
-              Point your app at <span className="font-mono text-foreground">http://127.0.0.1:{port}</span>, or send a test
+              Point your app at <span className="font-mono text-foreground">{base}</span>, or send a test
               from any payment page. Every call and callback shows up here.
             </p>
           </div>

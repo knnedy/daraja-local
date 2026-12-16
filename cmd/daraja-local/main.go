@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/fs"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -15,6 +16,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/knnedy/daraja-local/internal/access"
 	"github.com/knnedy/daraja-local/internal/b2b"
 	"github.com/knnedy/daraja-local/internal/b2c"
 	"github.com/knnedy/daraja-local/internal/c2b"
@@ -102,17 +104,17 @@ func run(o options) error {
 	open := (o.browser || menu) && !again
 
 	// Already running: show that one rather than start a second on the same data.
-	if !again {
-		if addr := preferredAddr(o.port); runningAt(context.Background(), addr) {
+	if dataDir, err := config.ResolveDataDir(o.dataDir); err == nil && !again && !o.expose {
+		if addr := preferredAddr(o.port); runningAt(context.Background(), addr, dataDir) {
 			fmt.Println("Daraja Local is already running at http://" + addr)
 			if open {
-				openBrowser(addr, "http://"+addr)
+				openBrowser(addr, tokenLink("http://"+addr+"/", access.ReadToken(dataDir)))
 			}
 			return nil
 		}
 	}
 
-	cfg, err := config.Load(config.Flags{Port: o.port, DataDir: o.dataDir})
+	cfg, err := config.Load(config.Flags{Port: o.port, DataDir: o.dataDir, Host: o.host, Expose: o.expose, TLSCert: o.tlsCert, TLSKey: o.tlsKey})
 	if err != nil {
 		return fmt.Errorf("load config: %w", err)
 	}
@@ -145,11 +147,13 @@ func run(o options) error {
 		app = lifecycle.New(lifecycle.Options{Version: Version, Exe: exe, File: filepath.Join(cfg.DataDir, "updates.json"), Updater: selfupdate.GitHub()})
 		appAPI = app
 	}
-	r := router.New(projectSvc, settingsSvc, tokenSvc, stkSessions, c2bFlow, requestLog, initiators, b2cPayouts, transactions, transactions, b2bPayments, appAPI, Version, staticFS, cfg.IsDev)
+	guard := access.Options{Token: cfg.Token, Expose: cfg.Expose, TLS: cfg.TLS != nil, Addr: cfg.Addr(), IsDev: cfg.IsDev}
+	r := router.New(projectSvc, settingsSvc, tokenSvc, stkSessions, c2bFlow, requestLog, initiators, b2cPayouts, transactions, transactions, b2bPayments, appAPI, Version, staticFS, guard)
 
 	srv := &http.Server{
-		Addr:         fmt.Sprintf("127.0.0.1:%d", cfg.Port),
+		Addr:         cfg.Addr(),
 		Handler:      r,
+		TLSConfig:    cfg.TLS,
 		ReadTimeout:  15 * time.Second,
 		WriteTimeout: 15 * time.Second,
 	}
@@ -161,12 +165,17 @@ func run(o options) error {
 	}
 
 	serveErr := make(chan error, 1)
+	link := tokenLink(cfg.URL("/"), cfg.Token)
 	if open {
-		go openBrowser(srv.Addr, "http://"+srv.Addr)
+		go openBrowser(net.JoinHostPort(dialHost(cfg.Host), strconv.Itoa(cfg.Port)), browserLink(cfg, link))
 	}
 	go func() {
-		printBanner(srv.Addr, cfg.DBPath)
-		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		printBanner(cfg, link)
+		serve := srv.ListenAndServe
+		if cfg.TLS != nil {
+			serve = func() error { return srv.ListenAndServeTLS("", "") } // the certificate is in TLSConfig
+		}
+		if err := serve(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			serveErr <- err
 			return
 		}
@@ -196,6 +205,19 @@ func run(o options) error {
 		}
 	}
 	return nil
+}
+
+// dialHost is the address this machine reaches a listener on: a wildcard host means loopback.
+func dialHost(host string) string {
+	if ip := net.ParseIP(host); ip != nil && ip.IsUnspecified() {
+		return "127.0.0.1"
+	}
+	return host
+}
+
+// browserLink is what this machine's browser opens: the token link, on loopback for a wildcard host.
+func browserLink(cfg *config.Config, link string) string {
+	return strings.Replace(link, cfg.Addr(), net.JoinHostPort(dialHost(cfg.Host), strconv.Itoa(cfg.Port)), 1)
 }
 
 // preferredAddr is where a running copy would listen: the pinned port, or the default.

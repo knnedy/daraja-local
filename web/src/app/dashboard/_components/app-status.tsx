@@ -6,7 +6,7 @@ import { Check, Copy, Download, ExternalLink, Loader2, Power } from "lucide-reac
 import { LoadingMark } from "@/components/loading-mark";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { useApiPort } from "@/hooks/use-api-port";
+import { useApiHost } from "@/hooks/use-api-base";
 import { useApp } from "@/hooks/use-app";
 import { useCopy } from "@/hooks/use-copy";
 import { relativeTime } from "@/lib/format";
@@ -31,10 +31,10 @@ function LiveDot({ update }: { update?: boolean }) {
 }
 
 function Address({ version }: { version?: string }) {
-  const port = useApiPort();
+  const host = useApiHost();
   return (
     <span className="block truncate font-mono text-[11px] leading-tight text-muted-foreground">
-      127.0.0.1:{port}
+      {host}
       {version && <span className="text-muted-foreground/70"> · v{version}</span>}
     </span>
   );

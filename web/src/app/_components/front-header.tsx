@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useApiPort } from "@/hooks/use-api-port";
+import { useApiHost } from "@/hooks/use-api-base";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 /** The header for pages outside a project: the logo, the emulator's address, and the theme. */
 export default function FrontHeader() {
-  const port = useApiPort();
+  const host = useApiHost();
   return (
     <header className="sticky top-0 z-30 border-b border-border/70 bg-background/80 backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
@@ -20,7 +20,7 @@ export default function FrontHeader() {
               <span className="absolute inline-flex size-full animate-ping rounded-full bg-green-2 opacity-60 motion-reduce:hidden" />
               <span className="relative inline-flex size-1.5 rounded-full bg-green-2" />
             </span>
-            Running at <span className="font-mono text-foreground">127.0.0.1:{port}</span>
+            Running at <span className="font-mono text-foreground">{host}</span>
           </span>
           <ThemeToggle />
         </div>

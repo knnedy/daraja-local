@@ -1,11 +1,14 @@
 package config
 
 import (
+	"crypto/tls"
 	"fmt"
+	"net"
 	"os"
 	"path/filepath"
 	"strconv"
 
+	"github.com/knnedy/daraja-local/internal/access"
 	"github.com/knnedy/daraja-local/internal/network"
 )
 
@@ -14,19 +17,36 @@ const DefaultPort = 7060
 
 // Config holds everything main.go needs to boot the server
 type Config struct {
+	Host    string
 	Port    int
 	DataDir string
 	DBPath  string
 	IsDev   bool
+	Expose  bool
+	Token   string // required for the dashboard; none only in development
+	// TLS serves HTTPS; always set when exposed. Fingerprint identifies its certificate.
+	TLS         *tls.Config
+	Fingerprint string
 }
 
 // Flags are command-line overrides; an empty field falls back to the environment, then the default.
 type Flags struct {
 	Port    string
 	DataDir string
+	Host    string
+	Expose  bool // explicit opt-in to bind a non-loopback interface
+	// TLSCert and TLSKey serve HTTPS with the user's certificate instead of a made one.
+	TLSCert, TLSKey string
 }
 
 func Load(f Flags) (*Config, error) {
+	host := "127.0.0.1"
+	if f.Host != "" {
+		host = f.Host
+	}
+	if !access.IsLoopback(host) && !f.Expose {
+		return nil, fmt.Errorf("refusing to bind %s: other machines could reach it; pass -expose to allow it (the dashboard then needs a new access token each run, over HTTPS)", host)
+	}
 	dataDir, err := ResolveDataDir(f.DataDir)
 	if err != nil {
 		return nil, fmt.Errorf("config: resolve data dir: %w", err)
@@ -40,14 +60,42 @@ func Load(f Flags) (*Config, error) {
 		return nil, fmt.Errorf("config: resolve port: %w", err)
 	}
 
-	isDev := os.Getenv("DARAJA_LOCAL_ENV") == "development"
-
-	return &Config{
+	cfg := &Config{
+		Host:    host,
 		Port:    port,
 		DataDir: dataDir,
 		DBPath:  filepath.Join(dataDir, "daraja.db"),
-		IsDev:   isDev,
-	}, nil
+		IsDev:   os.Getenv("DARAJA_LOCAL_ENV") == "development",
+		Expose:  f.Expose,
+	}
+	switch {
+	case f.Expose: // new each run: a link shared once must not open it for good
+		cfg.Token, err = access.NewToken()
+	case cfg.IsDev: // Next's dev server on :3000 calls the API
+	default:
+		cfg.Token, err = access.KeptToken(dataDir)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("config: access token: %w", err)
+	}
+	f.DataDir = dataDir
+	if cfg.TLS, err = loadTLS(f); err != nil {
+		return nil, fmt.Errorf("config: https: %w", err)
+	}
+	cfg.Fingerprint = fingerprint(cfg.TLS)
+	return cfg, nil
+}
+
+// Addr is the listen address.
+func (c *Config) Addr() string { return net.JoinHostPort(c.Host, strconv.Itoa(c.Port)) }
+
+// URL is path on this server, https when TLS is on.
+func (c *Config) URL(path string) string {
+	scheme := "http"
+	if c.TLS != nil {
+		scheme = "https"
+	}
+	return scheme + "://" + c.Addr() + path
 }
 
 // ResolveDataDir picks -data-dir, then DARAJA_LOCAL_DATA_DIR, then ~/.daraja-local.

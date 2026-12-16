@@ -1,7 +1,7 @@
 "use client";
 
 import CodeSnippets from "../../_components/code-snippets";
-import { useApiPort } from "@/hooks/use-api-port";
+import { useApiBase } from "@/hooks/use-api-base";
 import { C, Endpoint, IntegrateCard, Note, Prose } from "../../_components/integrate";
 
 const tabs = [
@@ -20,7 +20,7 @@ const failures = [
 ] as const;
 
 export default function IntegrationPanel() {
-  const base = `http://127.0.0.1:${useApiPort()}`;
+  const base = useApiBase();
 
   return (
     <IntegrateCard

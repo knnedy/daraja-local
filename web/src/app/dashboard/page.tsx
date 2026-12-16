@@ -2,7 +2,7 @@
 
 import { useActiveProjectStore } from "@/store/active-project";
 import { useRecentRequestLog } from "@/hooks/use-request-log";
-import { useApiPort } from "@/hooks/use-api-port";
+import { useApiBase } from "@/hooks/use-api-base";
 import { useProject } from "@/hooks/use-projects";
 import { PageHeader } from "@/components/page-header";
 import GettingStarted from "./_components/getting-started";
@@ -15,7 +15,7 @@ export default function OverviewPage() {
   const slug = useActiveProjectStore((s) => s.slug);
   const { data: project } = useProject(slug ?? "");
   const { data: entries = [], isPending } = useRecentRequestLog(slug ?? "");
-  const port = useApiPort();
+  const base = useApiBase();
 
   if (!slug) return null;
 
@@ -32,7 +32,7 @@ export default function OverviewPage() {
             ) : (
               <Skeleton className="inline-block h-3 w-12 align-middle" />
             )}
-            , served at <span className="font-mono text-foreground">http://127.0.0.1:{port}</span>. Everything below is live.
+            , served at <span className="font-mono text-foreground">{base}</span>. Everything below is live.
           </>
         }
       />

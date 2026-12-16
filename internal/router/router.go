@@ -8,6 +8,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
 
+	"github.com/knnedy/daraja-local/internal/access"
 	"github.com/knnedy/daraja-local/internal/auth"
 	"github.com/knnedy/daraja-local/internal/b2c"
 	"github.com/knnedy/daraja-local/internal/c2b"
@@ -15,8 +16,6 @@ import (
 	"github.com/knnedy/daraja-local/internal/requestlog"
 	"github.com/knnedy/daraja-local/internal/token"
 )
-
-const devOrigin = "http://localhost:3000"
 
 func New(
 	projectSvc handler.ProjectService,
@@ -33,14 +32,16 @@ func New(
 	app handler.App,
 	version string,
 	staticFS fs.FS,
-	isDev bool,
+	guard access.Options,
 ) http.Handler {
+	isDev := guard.IsDev
 	r := chi.NewRouter()
 	r.Use(middleware.Recoverer)
+	r.Use(access.Guard(guard))
 
 	if isDev {
 		r.Use(cors.Handler(cors.Options{
-			AllowedOrigins:   []string{devOrigin},
+			AllowedOrigins:   []string{access.DevOrigin},
 			AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
 			AllowedHeaders:   []string{"Content-Type", "Authorization"},
 			AllowCredentials: false,
@@ -62,7 +63,6 @@ func New(
 	appHandler := handler.NewAppHandler(app, version)
 
 	r.Route("/api", func(r chi.Router) {
-		r.Use(sameOrigin(isDev))
 		r.Route("/app", func(r chi.Router) {
 			r.Get("/", appHandler.Status)
 			r.Post("/update", appHandler.Update)
