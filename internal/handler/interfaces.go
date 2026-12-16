@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/knnedy/daraja-local/internal/daraja"
+	"github.com/knnedy/daraja-local/internal/lifecycle"
 	"github.com/knnedy/daraja-local/internal/project"
 	"github.com/knnedy/daraja-local/internal/repository"
 	"github.com/knnedy/daraja-local/internal/stk"
@@ -30,4 +31,12 @@ type STKSessions interface {
 	Pending(projectID int64) []stk.Session
 	Resolve(projectID int64, checkoutRequestID string, outcome stk.Outcome) (stk.Resolution, error)
 	ResendCallback(ctx context.Context, projectID int64, checkoutRequestID string) error
+}
+
+// App is the running emulator, as its own dashboard updates and quits it.
+type App interface {
+	Status(ctx context.Context) lifecycle.Status
+	Update(ctx context.Context) error
+	SetCheck(on bool) error
+	Quit()
 }

@@ -28,6 +28,8 @@ func New(
 	transactions handler.Ledger,
 	accounts handler.Accounts,
 	b2bPayments handler.B2BPayments,
+	app handler.App,
+	version string,
 	staticFS fs.FS,
 	isDev bool,
 ) http.Handler {
@@ -55,8 +57,15 @@ func New(
 	accountsHandler := handler.NewAccountsHandler(projectSvc, accounts, initiators)
 	b2bHandler := handler.NewB2BHandler(projectSvc, b2bPayments, initiators)
 	requestLogHandler := handler.NewRequestLogHandler(projectSvc, requestLog)
+	appHandler := handler.NewAppHandler(app, version)
 
 	r.Route("/api", func(r chi.Router) {
+		r.Route("/app", func(r chi.Router) {
+			r.Get("/", appHandler.Status)
+			r.Post("/update", appHandler.Update)
+			r.Put("/checks", appHandler.SetChecks)
+			r.Post("/quit", appHandler.Quit)
+		})
 		r.Route("/projects", func(r chi.Router) {
 			r.Post("/", projectHandler.Create)
 			r.Get("/", projectHandler.List)
