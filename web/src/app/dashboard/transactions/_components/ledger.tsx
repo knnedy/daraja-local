@@ -76,7 +76,7 @@ export default function Ledger({
       </div>
 
       <div className="overflow-x-auto border-b border-border px-5 py-2.5 [scrollbar-width:none]">
-        <SegmentedControl label="Filter by type" value={filter} options={filters} onChange={setFilter} className="w-max" />
+        <SegmentedControl label="Filter by type" value={filter} options={filters} onChange={setFilter} className="w-full auto-cols-auto sm:w-max sm:auto-cols-fr" />
       </div>
 
       {loading ? (

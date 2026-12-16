@@ -16,7 +16,7 @@ export function PageHeader({
 }) {
   return (
     <header className="flex flex-wrap items-end gap-x-6 gap-y-4">
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 grow basis-md">
         {eyebrow && (
           <p className="mb-1.5 font-mono text-[11.5px] font-medium tracking-wide text-green">
             {eyebrow}

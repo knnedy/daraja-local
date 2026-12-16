@@ -28,7 +28,7 @@ export default function TransactionsPage() {
 
   return (
     <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-      <div className="flex min-w-0 flex-col gap-6">
+      <div className="contents xl:flex xl:min-w-0 xl:flex-col xl:gap-6">
         <PageHeader
           eyebrow="Transaction Status & Reversal"
           title="Transactions"
@@ -42,8 +42,12 @@ export default function TransactionsPage() {
           onSelect={setSelected}
           loading={ledgerPending}
         />
-        <ActivityPanel sessions={sessions} loading={isPending} />
-        <IntegrationPanel />
+        <div className="min-w-0 max-xl:order-1">
+          <ActivityPanel sessions={sessions} loading={isPending} />
+        </div>
+        <div className="min-w-0 max-xl:order-1">
+          <IntegrationPanel />
+        </div>
       </div>
 
       <div className="xl:sticky xl:top-0">
