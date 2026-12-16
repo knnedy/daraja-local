@@ -75,12 +75,17 @@ installed_version() {
   fi
 }
 
+DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
+LAUNCHER="${DATA_HOME}/applications/${BIN_NAME}.desktop"
+LAUNCHER_ICON="${DATA_HOME}/icons/hicolor/128x128/apps/${BIN_NAME}.png"
+
 printf "\n  ${GREEN}Daraja Local${RESET} ${DIM}${COMMAND}${RESET}\n\n"
 
 if [ "$COMMAND" = "uninstall" ]; then
   [ -e "$TARGET" ] || error "${BIN_NAME} is not installed in ${INSTALL_DIR}."
   need_sudo
   $SUDO rm -f "$TARGET"
+  rm -f "$LAUNCHER" "$LAUNCHER_ICON"
   success "removed ${TARGET}"
   printf "\n  ${DIM}your projects and logs are still in ~/.daraja-local — delete that folder to wipe them${RESET}\n\n"
   exit 0
@@ -189,7 +194,20 @@ else
   success "installed ${BIN_NAME} ${VERSION}"
   success "run ${GREEN}${BIN_NAME}${RESET} to start"
 fi
-printf "\n  ${DIM}to update later:${RESET}    curl -fsSL https://raw.githubusercontent.com/${REPO}/main/install.sh | sh -s -- update\n"
+
+# An apps menu entry for this user, on a Linux desktop, from releases that support one (v0.3.0+).
+if [ "$OS" = linux ] && [ "$(id -u)" -ne 0 ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] \
+  && grep -aq 'DARAJA_LOCAL_FROM_MENU' "$TARGET" 2>/dev/null; then
+  if "$TARGET" add-launcher >/dev/null 2>&1; then
+    success "or open Daraja Local from your apps menu"
+  fi
+fi
+
+if grep -aq 'DARAJA_LOCAL_FROM_MENU' "$TARGET" 2>/dev/null; then
+  printf "\n  ${DIM}to update later:${RESET}    ${SUDO:+sudo }${BIN_NAME} update ${DIM}(or from the dashboard)${RESET}\n"
+else
+  printf "\n  ${DIM}to update later:${RESET}    curl -fsSL https://raw.githubusercontent.com/${REPO}/main/install.sh | sh -s -- update\n"
+fi
 printf "  ${DIM}to uninstall:${RESET}       curl -fsSL https://raw.githubusercontent.com/${REPO}/main/install.sh | sh -s -- uninstall\n\n"
 
 case ":$PATH:" in

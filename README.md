@@ -86,15 +86,13 @@ Every API page also shows the request as runnable code in cURL, Node, Python, PH
 
 ---
 
-## What's new since 0.1.0
+## What's new in 0.3.0
 
-- **A redesigned dashboard.** Every page has been rebuilt around a live timeline, with the phone as the centrepiece, a new logo and colours taken from the Daraja developer portal.
-- **New APIs.** STK Push Query, B2C, B2B, Account Balance, Transaction Status and Reversal.
-- **Integration aids.** Request code in five languages, STK and C2B callback resend, a `.env` download, and callback URL editing.
-- **Closer to the sandbox.** Error codes, texts, IDs and result bodies were checked against the live sandbox. [Fidelity](docs/fidelity.md) records what was checked, when, and how confident each claim is.
-- **Installer commands.** `update` and `uninstall`, and `daraja-local --version`.
+- **Updates from the dashboard.** The sidebar shows your version and, once a day, checks for a newer release. One click downloads it, checks its checksum, and restarts into it with your projects intact. `daraja-local update` does the same from a terminal.
+- **An apps menu entry on Linux.** The installer adds Daraja Local to your desktop's apps menu. Opening it starts the emulator in the background and opens the dashboard; if it's already running, it just opens the dashboard. Quit it from the sidebar.
+- **A quiet terminal.** Startup no longer prints database migration logs.
 
-The full list is in the [release notes](https://github.com/knnedy/daraja-local/releases).
+0.2.0 brought the redesigned dashboard, B2C, B2B, Account Balance, Transaction Status, Reversal and STK Push Query. The full list is in the [release notes](https://github.com/knnedy/daraja-local/releases).
 
 ---
 
@@ -142,7 +140,7 @@ Not implemented: B2C Account Top Up, Business to Pochi, Tax Remittance, Dynamic 
 curl -fsSL https://raw.githubusercontent.com/knnedy/daraja-local/main/install.sh | sh
 ```
 
-It installs to `/usr/local/bin` and asks for `sudo` if it needs it. To install somewhere else, or to pin a version:
+It installs to `/usr/local/bin` and asks for `sudo` if it needs it. On a Linux desktop it also adds Daraja Local to your apps menu. To install somewhere else, or to pin a version:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/knnedy/daraja-local/main/install.sh | INSTALL_DIR=~/.local/bin sh
@@ -151,11 +149,17 @@ curl -fsSL https://raw.githubusercontent.com/knnedy/daraja-local/main/install.sh
 
 ### Updating
 
+The sidebar tells you when a new release is out; choose **Update and restart**. From a terminal:
+
+```bash
+daraja-local update        # sudo daraja-local update if it's in /usr/local/bin
+```
+
+Either way, the download is checked against the release's checksums, and your projects and logs are kept. Check what you have with `daraja-local --version`. Releases before 0.3.0 don't have the `update` command; update those with the install script:
+
 ```bash
 curl -fsSL https://raw.githubusercontent.com/knnedy/daraja-local/main/install.sh | sh -s -- update
 ```
-
-It finds your existing install, does nothing if you're already on the latest release, and tells you to restart Daraja Local if it's running. Your projects and logs are kept. Check what you have with `daraja-local --version`.
 
 ### Uninstalling
 
@@ -163,7 +167,7 @@ It finds your existing install, does nothing if you're already on the latest rel
 curl -fsSL https://raw.githubusercontent.com/knnedy/daraja-local/main/install.sh | sh -s -- uninstall
 ```
 
-This removes the binary. Your projects and logs stay in `~/.daraja-local`; delete that folder to wipe them.
+This removes the binary and the apps menu entry. Your projects and logs stay in `~/.daraja-local`; delete that folder to wipe them.
 
 ### Manual
 
