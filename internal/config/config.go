@@ -20,8 +20,14 @@ type Config struct {
 	IsDev   bool
 }
 
-func Load() (*Config, error) {
-	dataDir, err := resolveDataDir()
+// Flags are command-line overrides; an empty field falls back to the environment, then the default.
+type Flags struct {
+	Port    string
+	DataDir string
+}
+
+func Load(f Flags) (*Config, error) {
+	dataDir, err := ResolveDataDir(f.DataDir)
 	if err != nil {
 		return nil, fmt.Errorf("config: resolve data dir: %w", err)
 	}
@@ -29,7 +35,7 @@ func Load() (*Config, error) {
 		return nil, fmt.Errorf("config: create data dir %s: %w", dataDir, err)
 	}
 
-	port, err := resolvePort()
+	port, err := resolvePort(f.Port)
 	if err != nil {
 		return nil, fmt.Errorf("config: resolve port: %w", err)
 	}
@@ -44,9 +50,11 @@ func Load() (*Config, error) {
 	}, nil
 }
 
-// DARAJA_LOCAL_DATA_DIR overrides the default ~/.daraja-local directory,
-// mainly useful for tests and CI.
-func resolveDataDir() (string, error) {
+// ResolveDataDir picks -data-dir, then DARAJA_LOCAL_DATA_DIR, then ~/.daraja-local.
+func ResolveDataDir(flag string) (string, error) {
+	if flag != "" {
+		return flag, nil
+	}
 	if dir := os.Getenv("DARAJA_LOCAL_DATA_DIR"); dir != "" {
 		return dir, nil
 	}
@@ -57,18 +65,23 @@ func resolveDataDir() (string, error) {
 	return filepath.Join(home, ".daraja-local"), nil
 }
 
-// DARAJA_LOCAL_PORT, if set and free, pins the port instead of
-// auto-detecting. If set but already in use, Load returns an error
-// rather than silently picking a different port out from under the user.
-func resolvePort() (int, error) {
-	if raw := os.Getenv("DARAJA_LOCAL_PORT"); raw != "" {
+// PinnedPort is -port, else DARAJA_LOCAL_PORT, with the name to report it by; "" when neither is set.
+func PinnedPort(flag string) (raw, name string) {
+	if flag != "" {
+		return flag, "-port"
+	}
+	return os.Getenv("DARAJA_LOCAL_PORT"), "DARAJA_LOCAL_PORT"
+}
+
+// A pinned port must be free: Load fails rather than move to another one. Unpinned, the first free from 7060 is used.
+func resolvePort(flag string) (int, error) {
+	if raw, name := PinnedPort(flag); raw != "" {
 		pinned, err := strconv.Atoi(raw)
 		if err != nil || pinned < 1 || pinned > 65535 {
-			return 0, fmt.Errorf("DARAJA_LOCAL_PORT %q is not a valid port (use 1-65535)", raw)
+			return 0, fmt.Errorf("%s %q is not a valid port (use 1-65535)", name, raw)
 		}
-
 		if !portFree(pinned) {
-			return 0, fmt.Errorf("DARAJA_LOCAL_PORT %d is already in use", pinned)
+			return 0, fmt.Errorf("%s %d is already in use", name, pinned)
 		}
 		return pinned, nil
 	}

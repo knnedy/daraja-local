@@ -11,6 +11,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
@@ -38,37 +39,58 @@ const deliveryGrace = 10 * time.Second
 // of a B2C payment, Transaction Status query or Reversal.
 const initiatorAPIDelay = 2 * time.Second
 
-const usage = `Usage: daraja-local            start the emulator
-       daraja-local update     replace this binary with the latest release
-       daraja-local --version  print the version
-`
-
 func main() {
-	if len(os.Args) > 1 {
-		switch os.Args[1] {
-		case "--version", "-v", "version":
-			fmt.Println("daraja-local version " + Version)
-			return
-		case "update":
-			os.Exit(runUpdate(context.Background(), os.Stdout, selfupdate.GitHub()))
-		case "add-launcher": // install.sh runs it; not in the usage text
-			os.Exit(runAddLauncher(os.Stdout))
-		case "help", "-h", "--help":
-			fmt.Print(usage)
-			return
-		default:
-			fmt.Fprintf(os.Stderr, "daraja-local: unknown command %q\n\n%s", os.Args[1], usage)
-			os.Exit(2)
-		}
+	if len(os.Args) > 1 && !strings.HasPrefix(os.Args[1], "-") {
+		os.Exit(runCommand(os.Args[1], os.Args[2:]))
 	}
-	if err := run(); err != nil {
+	o, code, ok := parseFlags(os.Args[1:], os.Stderr)
+	if !ok {
+		os.Exit(code)
+	}
+	if o.version {
+		fmt.Println("daraja-local version " + Version)
+		return
+	}
+	if err := run(o); err != nil {
 		slog.Error("daraja-local: fatal", "error", err)
 		notifyFromMenu("Daraja Local did not start", err.Error())
 		os.Exit(1)
 	}
 }
 
-func run() error {
+func runCommand(name string, args []string) int {
+	switch name {
+	case "version":
+		fmt.Println("daraja-local version " + Version)
+	case "update":
+		return runUpdate(context.Background(), os.Stdout, selfupdate.GitHub())
+	case "quit":
+		return runQuit(context.Background(), os.Stdout, args)
+	case "uninstall":
+		exe, err := executable()
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "daraja-local:", err)
+			return 1
+		}
+		dataDir, err := config.ResolveDataDir("")
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "daraja-local:", err)
+			return 1
+		}
+		return runUninstall(uninstaller{in: os.Stdin, out: os.Stdout, exe: exe, dataDir: dataDir, removeExe: removeExe, underSudo: underSudo()})
+	case "add-launcher": // install.sh runs it; not in the usage text
+		return runAddLauncher(os.Stdout)
+	case "help":
+		_, code, _ := parseFlags([]string{"-h"}, os.Stdout)
+		return code
+	default:
+		fmt.Fprintf(os.Stderr, "daraja-local: unknown command %q (commands: quit, update, uninstall, version)\n", name)
+		return 2
+	}
+	return 0
+}
+
+func run(o options) error {
 	exe, exeErr := executable() // now: an update moves the running file aside
 	if exeErr == nil {
 		selfupdate.Cleanup(exe)
@@ -76,15 +98,20 @@ func run() error {
 	again := wasRestarted()
 	menu := os.Getenv(fromMenu) != ""
 
-	// Opened from the apps menu while already running: show that one instead of starting another.
-	if menu && !again {
-		if addr := preferredAddr(); runningAt(context.Background(), addr) {
-			openBrowser(addr, "http://"+addr)
+	open := (o.browser || menu) && !again
+
+	// Already running: show that one rather than start a second on the same data.
+	if !again {
+		if addr := preferredAddr(o.port); runningAt(context.Background(), addr) {
+			fmt.Println("Daraja Local is already running at http://" + addr)
+			if open {
+				openBrowser(addr, "http://"+addr)
+			}
 			return nil
 		}
 	}
 
-	cfg, err := config.Load()
+	cfg, err := config.Load(config.Flags{Port: o.port, DataDir: o.dataDir})
 	if err != nil {
 		return fmt.Errorf("load config: %w", err)
 	}
@@ -133,7 +160,7 @@ func run() error {
 	}
 
 	serveErr := make(chan error, 1)
-	if menu && !again {
+	if open {
 		go openBrowser(srv.Addr, "http://"+srv.Addr)
 	}
 	go func() {
@@ -171,9 +198,9 @@ func run() error {
 }
 
 // preferredAddr is where a running copy would listen: the pinned port, or the default.
-func preferredAddr() string {
+func preferredAddr(flag string) string {
 	port := strconv.Itoa(config.DefaultPort)
-	if p := os.Getenv("DARAJA_LOCAL_PORT"); p != "" {
+	if p, _ := config.PinnedPort(flag); p != "" {
 		port = p
 	}
 	return "127.0.0.1:" + port
