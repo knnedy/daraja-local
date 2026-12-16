@@ -31,9 +31,9 @@ import {
 } from "@/hooks/use-projects";
 import { usePendingSessions } from "@/hooks/use-stk";
 import { ProjectMark } from "@/components/project-mark";
-import { useApiPort } from "@/hooks/use-api-port";
 import { cn, stripTrailingSlash } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AppStatus } from "./app-status";
 
 type NavItem = {
   label: string;
@@ -138,26 +138,6 @@ function ProjectSwitcher() {
   );
 }
 
-function ServerStatus() {
-  const port = useApiPort();
-  return (
-    <div className="flex items-center gap-2.5 rounded-lg border border-sidebar-border bg-sidebar-accent/60 px-2.5 py-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:p-0">
-      <span className="relative flex size-2 shrink-0">
-        <span className="absolute inline-flex size-full animate-ping rounded-full bg-green-2 opacity-50 motion-reduce:hidden" />
-        <span className="relative inline-flex size-2 rounded-full bg-green-2" />
-      </span>
-      <span className="min-w-0 group-data-[collapsible=icon]:hidden">
-        <span className="block text-[12px] leading-tight font-medium text-foreground">
-          Emulator running
-        </span>
-        <span className="block font-mono text-[11px] leading-tight text-muted-foreground">
-          127.0.0.1:{port}
-        </span>
-      </span>
-    </div>
-  );
-}
-
 export function DashboardSidebar() {
   const pathname = usePathname();
   const slug = useActiveProjectStore((s) => s.slug) ?? "";
@@ -215,7 +195,7 @@ export function DashboardSidebar() {
       </SidebarContent>
 
       <SidebarFooter className="p-2.5">
-        <ServerStatus />
+        <AppStatus />
       </SidebarFooter>
     </Sidebar>
   );

@@ -22,6 +22,7 @@ import {
   UpdateB2CStateInput,
 } from "./types/b2c";
 import { SettingsResponse } from "./types/settings";
+import type { AppStatus } from "./types/app";
 import {
   PendingSessionsResponse,
   ResolveResult,
@@ -71,6 +72,20 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  app: {
+    status(): Promise<AppStatus> {
+      return request<AppStatus>("/api/app");
+    },
+    update(): Promise<{ restarting: boolean }> {
+      return request("/api/app/update", { method: "POST" });
+    },
+    setCheck(check: boolean): Promise<AppStatus> {
+      return request<AppStatus>("/api/app/checks", { method: "PUT", body: JSON.stringify({ check }) });
+    },
+    quit(): Promise<{ stopped: boolean }> {
+      return request("/api/app/quit", { method: "POST" });
+    },
+  },
   oauth: {
     generate(
       consumerKey: string,

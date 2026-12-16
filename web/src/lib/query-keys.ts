@@ -1,4 +1,5 @@
 export const queryKeys = {
+  app: ["app"] as const,
   projects: {
     all: ["projects"] as const,
     list: () => [...queryKeys.projects.all, "list"] as const,
