@@ -43,6 +43,8 @@ func Open(path string) (*DB, error) {
 func migrate(conn *sql.DB) error {
 	goose.SetBaseFS(migrations.FS)
 	defer goose.SetBaseFS(nil)
+	// Migrations run on every start; failures are returned, so nothing needs printing.
+	goose.SetLogger(goose.NopLogger())
 
 	if err := goose.SetDialect("sqlite3"); err != nil {
 		return err
