@@ -96,6 +96,7 @@ func run(o options) error {
 		selfupdate.Cleanup(exe)
 	}
 	again := wasRestarted()
+	refreshLauncher()
 	menu := os.Getenv(fromMenu) != ""
 
 	open := (o.browser || menu) && !again
