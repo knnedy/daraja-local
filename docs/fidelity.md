@@ -129,7 +129,7 @@ These exist because Daraja Local is a local tool, not because Daraja works this 
 - Pending STK requests and access tokens live in memory, so a restart drops them.
 - STK callbacks are retried up to 3 times, 1 second then 2 seconds apart, with a 10 second timeout per attempt. Real Safaricom's STK retry behavior is unverified.
 - The dashboard's own API, including the endpoint that resolves an STK request, isn't part of Daraja and may change before 1.0.
-- Daraja Local listens on `127.0.0.1` only, and never prunes the request log.
+- Daraja Local listens on `127.0.0.1` unless started with `-host` and `-expose`, and never prunes the request log.
 
 ## Not implemented
 

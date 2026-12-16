@@ -47,7 +47,7 @@ Every field is a JSON string, as in the real API. Daraja Local checks these:
 | `PhoneNumber`       | `254`, then `7` or `1`, then 8 more digits (12 digits in total).                                      |
 | `TransactionDesc`   | At most 182 characters.                                                                               |
 
-`TransactionType`, `PartyA`, `PartyB`, `CallBackURL` and `AccountReference` are accepted as sent. A bad `CallBackURL` shows up later as a failed delivery in the [Request Log](request-log.md). Failed validations return Daraja-shaped errors, which [Troubleshooting](troubleshooting.md) lists.
+`TransactionType`, `PartyA`, `PartyB`, `CallBackURL` and `AccountReference` are accepted as sent. A bad `CallBackURL` shows up later as a failed delivery in the [Request log](request-log.md). Failed validations return Daraja-shaped errors, which [Troubleshooting](troubleshooting.md) lists.
 
 ## Response
 
@@ -89,11 +89,15 @@ Pending requests are held in memory. If you stop Daraja Local while one is pendi
 
 For automated tests you can resolve a request without clicking. This is Daraja Local's own dashboard API, not part of Daraja, and it may change before 1.0.
 
+The dashboard API needs the access token kept in the data folder, sent as a bearer token:
+
 ```bash
-curl -s http://127.0.0.1:7060/api/projects          # find your project's "slug"
+AUTH="Authorization: Bearer $(cat ~/.daraja-local/token)"
+
+curl -s -H "$AUTH" http://127.0.0.1:7060/api/projects          # find your project's "slug"
 
 curl -X POST "http://127.0.0.1:7060/api/projects/<slug>/stk/<CheckoutRequestID>/resolve" \
-  -H "Content-Type: application/json" \
+  -H "$AUTH" -H "Content-Type: application/json" \
   -d '{"outcome": "approved"}'
 ```
 
@@ -108,7 +112,8 @@ The **Callbacks** card on the STK page lists recent payments. For each one it sh
 Real Daraja has no resend. This is Daraja Local's own tool, and so is its dashboard API, which may change before 1.0:
 
 ```bash
-curl -X POST "http://127.0.0.1:7060/api/projects/<slug>/stk/<CheckoutRequestID>/resend"
+curl -X POST -H "Authorization: Bearer $(cat ~/.daraja-local/token)" \
+  "http://127.0.0.1:7060/api/projects/<slug>/stk/<CheckoutRequestID>/resend"
 ```
 
 It returns 204 and delivers in the background, or 404 while the customer hasn't answered yet.

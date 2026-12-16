@@ -9,7 +9,7 @@ C2B (Customer to Business) covers customers paying your Paybill or Till number d
 3. **Validation, optional.** If you registered a `ValidationURL`, Daraja Local POSTs the payment to it and waits for your answer. This is your one chance to reject it.
 4. **Confirmation.** Unless the payment was rejected, Daraja Local POSTs it to your `ConfirmationURL`. A confirmation can't be rejected, because the money has already moved.
 
-The C2B page shows each step as it happens, and the [Request Log](request-log.md) keeps the history.
+The C2B page shows each step as it happens, and the [Request log](request-log.md) keeps the history.
 
 ## Endpoints
 
@@ -199,7 +199,8 @@ Under the payment flow on the C2B page, the **Validation** and **Confirmation** 
 Real Daraja has no resend. This is Daraja Local's own tool, and so is its dashboard API, which may change before 1.0:
 
 ```bash
-curl -X POST "http://127.0.0.1:7060/api/projects/<slug>/c2b/<ConversationID>/replay"
+curl -X POST -H "Authorization: Bearer $(cat ~/.daraja-local/token)" \
+  "http://127.0.0.1:7060/api/projects/<slug>/c2b/<ConversationID>/replay"
 ```
 
 It returns 204 and delivers in the background. It returns 404 for a payment that was never confirmed, such as one your validation rejected, and 422 when no `ConfirmationURL` is registered.

@@ -16,15 +16,23 @@ This works on Linux and macOS and installs to `/usr/local/bin`. For manual downl
 daraja-local
 ```
 
-On startup it prints a banner that ends with:
+Or open **Daraja Local** from your apps menu: on Linux the install script adds it there. The dashboard opens in your browser, and the terminal shows a banner that ends with:
 
 ```
-  v0.1.0   local M-Pesa Daraja API emulator
-  running at  http://127.0.0.1:7060
+  v0.4.0   local M-Pesa Daraja API emulator
+  running at  http://127.0.0.1:7060/
   database        /home/you/.daraja-local/daraja.db
 ```
 
-Open the `running at` URL in your browser. That address serves the dashboard and is also the base URL your app talks to. Stop the server with `Ctrl+C`.
+That address serves the dashboard and is also the base URL your app talks to. Stop Daraja Local with `Ctrl+C`, with `daraja-local quit` from another terminal, or with **Quit Daraja Local** in the dashboard's status menu (bottom of the sidebar).
+
+Running `daraja-local` again while it's running opens the running copy in your browser instead of starting a second one.
+
+## The dashboard's access token
+
+The dashboard can see and change your projects and keys, so it only answers a browser that has Daraja Local's access token. You rarely notice: the browser Daraja Local opens gets the token through its link and keeps it as a cookie. A different browser shows a page explaining how to get in. Run `daraja-local` again to open the dashboard with the token, or add the token kept in `~/.daraja-local/token` to the address as `?token=...`.
+
+The token covers only the dashboard and its own API under `/api`. Your app calls Daraja's API (`/oauth/...` and `/mpesa/...`) with its consumer key and secret, as it would on Safaricom, and never needs it.
 
 ## Create a project
 
@@ -34,51 +42,58 @@ Daraja Local generates a consumer key, consumer secret, shortcode and passkey fo
 
 ## Find your credentials
 
-The Overview page has an Environment card with ready-to-paste values:
+The Settings page has an Environment card with every value your app needs, ready to copy or download as a `.env` file:
 
 ```
 DARAJA_BASE_URL
+DARAJA_SHORTCODE
 DARAJA_CONSUMER_KEY
 DARAJA_CONSUMER_SECRET
-DARAJA_SHORTCODE
 DARAJA_PASSKEY
+DARAJA_CALLBACK_URL
+DARAJA_INITIATOR_NAME
+DARAJA_INITIATOR_PASSWORD
+DARAJA_CERT_PATH
 ```
 
-The secret and the passkey are masked until you click the eye icon. To rotate credentials, use the Credentials page. Rotating issues a new consumer key, secret and passkey. The shortcode stays the same, and anything still using the old values will fail authentication.
+To rotate credentials, use the Credentials page. Rotating issues a new consumer key, secret and passkey. The shortcode stays the same, and anything still using the old values will fail authentication.
 
 ## Configuration
 
-Daraja Local has no command-line flags. It's configured with environment variables, all optional:
+Run `daraja-local -help` for every flag and command; the [README](../README.md#usage) explains them with examples. Two of the flags also have an environment variable, and a flag wins over its variable:
 
-| Variable                | Default                   | What it does                                                                                                         |
-| ----------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `DARAJA_LOCAL_PORT`     | `7060`, moving up if busy | Pins the port (1–65535). If the port is already in use, Daraja Local exits with an error instead of picking another. |
-| `DARAJA_LOCAL_DATA_DIR` | `~/.daraja-local`         | Where `daraja.db` is stored.                                                                                         |
-| `DARAJA_LOCAL_ENV`      | unset                     | Set to `development` only when working on the dashboard itself. Allows CORS from `http://localhost:3000`.            |
+| Flag        | Variable                | Default                   | What it does                                                                                     |
+| ----------- | ----------------------- | ------------------------- | ------------------------------------------------------------------------------------------------ |
+| `-port`     | `DARAJA_LOCAL_PORT`     | `7060`, moving up if busy | Pins the port (1–65535). If it's already in use, Daraja Local exits instead of picking another. |
+| `-data-dir` | `DARAJA_LOCAL_DATA_DIR` | `~/.daraja-local`         | Where `daraja.db`, the access token and update settings are kept.                                |
 
-```bash
-# pin the port
-DARAJA_LOCAL_PORT=7060 daraja-local
-
-# keep data somewhere else
-DARAJA_LOCAL_DATA_DIR=./.daraja-data daraja-local
-```
-
-On Windows PowerShell:
-
-```powershell
-$env:DARAJA_LOCAL_PORT = "7060"; daraja-local
-```
+`DARAJA_LOCAL_ENV=development` is only for working on the dashboard itself: it allows the Next.js dev server on `http://localhost:3000` and turns the access token off.
 
 ## The port
 
-Daraja Local prefers port `7060`. If it's taken (by another instance or another program), it tries `7061`, `7062` and so on up to `7109`, and uses the first free one. The banner always shows the port it actually chose, so the address can change between runs.
+Daraja Local prefers port `7060`. If it's taken by another program, it tries `7061`, `7062` and so on up to `7109`, and uses the first free one. The banner always shows the port it actually chose, so the address can change between runs.
 
-If your app's configuration needs a fixed address, such as a `.env` file, pin the port with `DARAJA_LOCAL_PORT`.
+If your app's configuration needs a fixed address, such as a `.env` file, pin the port with `-port`.
 
-To run two instances side by side, give each its own `DARAJA_LOCAL_DATA_DIR` so they don't share a database file.
+To run two copies side by side, give each its own `-port` and `-data-dir` so they don't share a database. Stop one with `daraja-local quit -port <port> -data-dir <dir>`.
 
-Daraja Local listens on `127.0.0.1` only. Other machines can't reach it, and neither can an app inside a Docker container or VM on default networking. There is currently no setting to change this.
+## Reaching it from Docker, a VM or another device
+
+By default Daraja Local listens on `127.0.0.1`, so only this machine can reach it. An app in a Docker container or a VM on default networking, or a phone on your Wi-Fi, can't.
+
+To let them, listen on another interface and confirm it with `-expose`:
+
+```bash
+daraja-local -host 0.0.0.0 -expose
+```
+
+Exposed, Daraja Local changes three things, because anyone on the network can now reach it:
+
+- **It serves HTTPS.** It makes a certificate for `localhost`, this machine's name and its IP addresses, and keeps it in the data folder. The banner prints its fingerprint, so you can check it the first time a browser warns about it.
+- **The dashboard link changes each run.** The banner prints a link with a new access token, and the token kept for local use doesn't work. A link shared once stops working when you restart.
+- **Your app has to accept the certificate.** HTTP clients reject a self-made certificate by default. For a test setup, either turn certificate checks off for Daraja Local's base URL, or pass a certificate your app already trusts with `-tls-cert` and `-tls-key`, for example one made with [mkcert](https://github.com/FiloSottile/mkcert).
+
+From a Docker container on Docker Desktop, this machine is usually `host.docker.internal`, so set `DARAJA_BASE_URL=https://host.docker.internal:7060`. The made certificate doesn't cover that name, so include it when you make your own (`mkcert host.docker.internal localhost`).
 
 ## Where your data lives
 
@@ -93,6 +108,6 @@ To start fresh, stop the server and delete the data directory.
 - [Using it with your app](using-with-your-app.md): point your backend at Daraja Local
 - [STK Push](stk-push.md)
 - [C2B](c2b.md)
-- [Request Log](request-log.md): see what your app sent and what Daraja Local sent back
+- [Request log](request-log.md): see what your app sent and what Daraja Local sent back
 - [Troubleshooting](troubleshooting.md): common problems and their fixes
 - [Fidelity](fidelity.md): how Daraja Local differs from Safaricom's Daraja

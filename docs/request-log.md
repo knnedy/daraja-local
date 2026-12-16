@@ -1,6 +1,6 @@
-# Request Log
+# Request log
 
-The Request Log page records what your app sent to Daraja Local and what Daraja Local sent back or on to your server. Use it to answer "what did my app actually send?" and "did my callback arrive?"
+The Request log page records what your app sent to Daraja Local and what Daraja Local sent back or on to your server. Use it to answer "what did my app actually send?" and "did my callback arrive?"
 
 ## What gets logged
 
@@ -41,7 +41,7 @@ For a failed delivery, open the group. The delivery entry lists every attempt wi
 
 ## Keeping it current
 
-The page loads once and doesn't refresh itself, so use Refresh to pull in new entries. The live consoles on the STK Push and C2B pages and the Recent activity list on Overview update on their own.
+While the **Live** button is on, new entries appear within two seconds. Turn it off to hold the list still while you read; turning it back on picks up whatever arrived meanwhile.
 
 ## Clearing the log
 

@@ -101,8 +101,16 @@ Flags:
     	open the dashboard in your browser when it starts (default true)
   -data-dir string
     	where projects and the request log are kept; overrides DARAJA_LOCAL_DATA_DIR (default ~/.daraja-local)
+  -expose
+    	allow -host to be reachable from other machines: HTTPS, and a new dashboard link each run
+  -host string
+    	interface to listen on; anything but loopback needs -expose (default 127.0.0.1)
   -port string
     	port to listen on; overrides DARAJA_LOCAL_PORT (default: first free from 7060)
+  -tls-cert string
+    	serve HTTPS with this certificate (PEM) instead of one made for -expose
+  -tls-key string
+    	the private key (PEM) for -tls-cert
   -version
     	print the version and exit
 ```
@@ -117,13 +125,18 @@ daraja-local -port 9000 -browser=false
 # a separate set of projects, e.g. one per client or per test run
 daraja-local -data-dir ./daraja-data -port 7070
 
+# reachable from Docker, a VM or a phone on your Wi-Fi: HTTPS, and a new dashboard link each run
+daraja-local -host 0.0.0.0 -expose
+
 # stop the copy started from the apps menu, or in another terminal
 daraja-local quit
 ```
 
 Running `daraja-local` again while it's already running opens the running copy instead of starting a second one on the same data. To run two side by side, give each its own `-port` and `-data-dir`. Without `-port`, the first free port from 7060 is used; with it, Daraja Local refuses to start if that port is taken.
 
-Every flag except `-browser` also has an environment variable: `DARAJA_LOCAL_PORT` and `DARAJA_LOCAL_DATA_DIR`. A flag wins over its variable.
+`-port` and `-data-dir` also have environment variables, `DARAJA_LOCAL_PORT` and `DARAJA_LOCAL_DATA_DIR`. A flag wins over its variable.
+
+The dashboard only answers the browser Daraja Local opened, which it gives an access token. Your app's calls to Daraja's API use its consumer key and secret as usual and don't need the token. See [the access token](docs/getting-started.md#the-dashboards-access-token) and [reaching it from Docker or another device](docs/getting-started.md#reaching-it-from-docker-a-vm-or-another-device).
 
 ## Documentation
 

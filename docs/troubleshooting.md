@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Find your symptom, then check the cause. When in doubt, open the [Request Log](request-log.md). It shows exactly what Daraja Local received and sent.
+Find your symptom, then check the cause. When in doubt, open the [Request log](request-log.md). It shows exactly what Daraja Local received and sent.
 
 Errors from Daraja Local have the same shape as Daraja's:
 
@@ -39,8 +39,8 @@ A request that fails validation never reaches the Virtual Phone. It's logged as 
 
 | Symptom                                  | Cause                                                                        | Fix                                                                                                                |
 | ---------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| The callback never arrives               | Nothing is listening, the URL is wrong, or your handler isn't returning 200. | Open the group in the Request Log and read the delivery attempts. `connection refused` means nothing is listening. |
-| The Request Log shows `delivery failed`  | All three attempts failed.                                                   | Same as above. Fix the handler, then send a new request. Failed callbacks aren't re-sent.                          |
+| The callback never arrives               | Nothing is listening, the URL is wrong, or your handler isn't returning 200. | Open the group in the Request log and read the delivery attempts. `connection refused` means nothing is listening. |
+| The Request log shows `delivery failed`  | All three attempts failed.                                                   | Same as above. Fix the handler, then send a new request. Failed callbacks aren't re-sent.                          |
 | The same callback arrives more than once | Your handler did its work but returned something other than 200.             | Return exactly 200, and deduplicate by `CheckoutRequestID` (STK) or `TransID` (C2B).                               |
 | A pending request disappeared            | Daraja Local was restarted. Pending requests live in memory.                 | Send it again.                                                                                                     |
 | A request was never resolved             | It wasn't. It timed out (default 20 seconds) and sent a `1037` callback.     | Resolve it on the Virtual Phone before the countdown ends.                                                         |
@@ -60,7 +60,7 @@ A request that fails validation never reaches the Virtual Phone. It's logged as 
 | A payment arrives but its `MSISDN` isn't a phone number          | Daraja hides it: masked after a v2 registration, SHA-256 hashed after v1.                                               | See [C2B](c2b.md#the-msisdn-hides-the-number).                                                          |
 | The confirmation arrived more than once                          | Daraja Local retries a failed confirmation up to three times.                                                           | Return exactly 200, and deduplicate by `TransID`. Real Daraja is reported not to retry.                 |
 
-## Nothing shows up in the Request Log
+## Nothing shows up in the Request log
 
 - **Your app still calls Safaricom.** A hardcoded base URL sends requests to Safaricom, so Daraja Local never sees them. Read the base URL from configuration.
 - **Wrong port.** Daraja Local moves to the next free port if `7060` is busy. Check the address in the startup banner, or pin the port with `DARAJA_LOCAL_PORT`.
@@ -70,9 +70,12 @@ A request that fails validation never reaches the Virtual Phone. It's logged as 
 
 | Message                                                   | Cause and fix                                                                                               |
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `DARAJA_LOCAL_PORT 7060 is already in use`                | Another program has the port. Stop it, pick another port, or unset the variable to let Daraja Local choose. |
+| `-port 7060 is already in use` (or `DARAJA_LOCAL_PORT …`) | Another program has the port. Stop it, pick another port, or drop the pin to let Daraja Local choose.       |
 | `DARAJA_LOCAL_PORT "…" is not a valid port (use 1-65535)` | The value isn't a number between 1 and 65535.                                                               |
 | `no available port found in range 7060-7109`              | All 50 ports from `7060` are taken. Free one, or pin another port.                                          |
+| `refusing to bind 0.0.0.0: other machines could reach it` | `-host` names a network interface. Add `-expose` if you mean it, or leave `-host` out for this machine only. |
+| The browser shows "doesn't have Daraja Local's access token" | It wasn't opened by Daraja Local. Run `daraja-local` again, or add `?token=` and the contents of `~/.daraja-local/token` to the address. |
+| `401` `access token required` from `/api/...` in a script | The dashboard API needs `-H "Authorization: Bearer $(cat ~/.daraja-local/token)"`. Daraja's own API doesn't. |
 
 ## Shell gotchas
 

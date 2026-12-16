@@ -9,7 +9,7 @@ B2C (Business to Customer) is your business paying money out to a customer's pho
 3. **Processing.** About two seconds later, Daraja Local checks the credential, any outcome you forced, the per-transaction limit and your simulated balance.
 4. **Result.** The outcome is POSTed to your `ResultURL`. If the request timed out in the queue, a timeout goes to `QueueTimeOutURL` instead.
 
-The B2C page traces each payout through these steps, and the [Request Log](request-log.md) keeps the history.
+The B2C page traces each payout through these steps, and the [Request log](request-log.md) keeps the history.
 
 ## Endpoints
 

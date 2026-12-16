@@ -4,7 +4,7 @@ Moving an integration from Safaricom's sandbox to Daraja Local changes two thing
 
 ## 1. Make the base URL configurable
 
-If Safaricom's URL is written into your code, your requests go straight to Safaricom and never reach Daraja Local. Nothing will appear on the Request Log page. Read the base URL from configuration instead, defaulting to Safaricom's sandbox:
+If Safaricom's URL is written into your code, your requests go straight to Safaricom and never reach Daraja Local. Nothing will appear on the Request log page. Read the base URL from configuration instead, defaulting to Safaricom's sandbox:
 
 ```
 https://sandbox.safaricom.co.ke   # Safaricom sandbox
@@ -384,7 +384,7 @@ Daraja Local only listens on `127.0.0.1`, so an app running inside a container o
 
 ## 5. Confirm requests are arriving
 
-Open the Request Log page right after sending a request. You should see a `REQ` row and an `ACK` row within milliseconds. If nothing appears:
+Open the Request log page right after sending a request. You should see a `REQ` row and an `ACK` row within milliseconds. If nothing appears:
 
 - Your app is still calling Safaricom. Check that the base URL is really read from configuration.
 - Your app is calling the wrong port. Daraja Local moves to the next free port if `7060` is busy, so check the address in the startup banner, or pin the port with `DARAJA_LOCAL_PORT` (see [Getting started](getting-started.md#the-port)).
@@ -392,7 +392,7 @@ Open the Request Log page right after sending a request. You should see a `REQ` 
 ## Common mistakes
 
 - **Numbers as JSON numbers.** Every request field is a string, including `Amount`, `PartyA`, `PartyB`, `PhoneNumber`, `BusinessShortCode` and `Timestamp`. Sending `"Amount": 100` fails in Daraja Local with `400.002.02 Bad Request - `. B2C is the exception: the sandbox accepted a numeric `Amount` there, so Daraja Local does too.
-- **Handler returns 204.** It's a failed delivery, so you'll see retries and a `failed` status in the Request Log.
+- **Handler returns 204.** It's a failed delivery, so you'll see retries and a `failed` status in the Request log.
 - **Wrong password.** It must be `base64(shortcode + passkey + timestamp)`, using the same `Timestamp` you send in the body.
 
 The full list of errors and what they mean is in [Troubleshooting](troubleshooting.md).
