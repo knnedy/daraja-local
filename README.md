@@ -1,6 +1,7 @@
 # Daraja Local
 
 [![Release](https://img.shields.io/github/v/release/knnedy/daraja-local)](https://github.com/knnedy/daraja-local/releases)
+[![CI](https://github.com/knnedy/daraja-local/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/knnedy/daraja-local/actions/workflows/ci.yaml)
 [![License: MIT](https://img.shields.io/github/license/knnedy/daraja-local)](LICENSE)
 
 Daraja Local is Safaricom's M-Pesa Daraja API, running on your machine. Point your app at it instead of the sandbox and test STK Push, C2B, B2C, B2B, Account Balance, Transaction Status and Reversal, offline.
